@@ -243,7 +243,7 @@ fun SessionCard(s: Session, store: AuraStore, onClick: () -> Unit, modifier: Mod
 @Composable
 private fun PaymentMeta(s: Session, status: PayStatus, store: AuraStore) {
     @Composable
-    fun Chip(bg: Color, content: @Composable () -> Unit) {
+    fun Chip(bg: Color, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
         Row(
             Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 9.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically
