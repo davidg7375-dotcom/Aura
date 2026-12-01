@@ -179,67 +179,96 @@ fun statusColor(status: PayStatus): Color = when (status) {
 @Composable
 fun SessionCard(s: Session, store: AuraStore, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val status = store.statusOf(s)
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
+    val numbers = remember(store.sessions) { store.sessionNumbers() }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
         color = AuraColors.Card,
+        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, AuraColors.Line)
     ) {
         Row(
             Modifier
                 .clip(shape)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                // מספר פגישה = המידע הראשי; תאריך ושעה = משני וקטן
-                val numbers = remember(store.sessions) { store.sessionNumbers() }
-                Row(verticalAlignment = Alignment.Bottom) {
+            // מספר הפגישה: התג הבולט
+            Box(
+                Modifier
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(AuraColors.Sage, AuraColors.PaidBg)
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("פגישה", fontSize = 9.sp, color = AuraColors.GreenDark.copy(alpha = 0.7f), lineHeight = 10.sp)
                     Text(
-                        "פגישה ${numbers[s.id] ?: ""}",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AuraColors.Ink,
-                        maxLines = 1
-                    )
-                    Text(
-                        "  ${fmtDateShort(s.date)} · ${fmtTime(s.time)}",
-                        fontSize = 12.sp,
-                        color = AuraColors.Muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        "${numbers[s.id] ?: ""}",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AuraColors.GreenDark,
+                        lineHeight = 22.sp
                     )
                 }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${fmtDateShort(s.date)} · ${fmtTime(s.time)}",
+                    fontSize = 13.sp,
+                    color = AuraColors.Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(4.dp))
                 PaymentMeta(s, status, store)
             }
             Spacer(Modifier.width(10.dp))
-            Text(fmtMoney(s.price), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AuraColors.Ink)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("${s.price}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AuraColors.Ink)
+                Text(" ₪", fontSize = 12.sp, color = AuraColors.Muted, modifier = Modifier.padding(bottom = 2.dp))
+            }
         }
     }
 }
 
-/** סטטוס תשלום קטן ועדין, בשורה אחת שאינה מגדילה את הכרטיס: "✓ שולם · שם" / "לא שולם". */
+/** סטטוס תשלום כשבב קטן ועדין: "✓ שולם · שם" / "לא שולם". */
 @Composable
 private fun PaymentMeta(s: Session, status: PayStatus, store: AuraStore) {
+    @Composable
+    fun Chip(bg: Color, content: @Composable () -> Unit) {
+        Row(
+            Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 9.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) { content() }
+    }
     when (status) {
-        PayStatus.Paid -> Row(verticalAlignment = Alignment.CenterVertically) {
+        PayStatus.Paid -> Chip(AuraColors.PaidBg) {
             Text("✓ שולם", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AuraColors.PaidFg, maxLines = 1)
             s.paidById?.let { id ->
                 Text(
                     " · ${store.payerName(id)}",
                     fontSize = 12.sp,
-                    color = AuraColors.Muted,
+                    color = AuraColors.GreenDark.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
             }
         }
-        PayStatus.Due -> Text("לא שולם", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AuraColors.DueFg, maxLines = 1)
-        PayStatus.Soon -> Text("קרוב · לא שולם", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AuraColors.SoonFg, maxLines = 1)
+        PayStatus.Due -> Chip(AuraColors.DueBg) {
+            Text("לא שולם", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AuraColors.DueFg, maxLines = 1)
+        }
+        PayStatus.Soon -> Chip(AuraColors.SoonBg) {
+            Text("קרוב · לא שולם", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = AuraColors.SoonFg, maxLines = 1)
+        }
     }
 }
 
@@ -336,7 +365,11 @@ fun Pill(label: String, selected: Boolean, onClick: () -> Unit, trailing: ImageV
 @Composable
 fun BottomBar(nav: Nav) {
     val root = nav.stack.first()
-    Surface(color = AuraColors.Card, shadowElevation = 6.dp) {
+    Surface(
+        color = AuraColors.Card,
+        shadowElevation = 10.dp,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -386,7 +419,14 @@ private fun NavItem(
         modifier = modifier.clickable(onClick = onClick).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(if (selected) filled else outlined, label, tint = c, modifier = Modifier.size(26.dp))
+        Box(
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(if (selected) AuraColors.Sage else Color.Transparent)
+                .padding(horizontal = 16.dp, vertical = 3.dp)
+        ) {
+            Icon(if (selected) filled else outlined, label, tint = c, modifier = Modifier.size(24.dp))
+        }
         Text(
             label,
             fontSize = 12.sp,

@@ -26,6 +26,7 @@ sealed interface Route {
     data object Payers : Route
     data object Calendar : Route
     data object Settings : Route
+    data object Notes : Route
     data object Bulk : Route
     data class Details(val id: String) : Route
     data class Form(val editId: String? = null, val date: LocalDate? = null) : Route
@@ -106,6 +107,7 @@ fun AuraApp() {
                     is Route.Calendar -> CalendarScreen(store, nav)
                     is Route.Settings -> SettingsScreen(store, nav)
                     is Route.Bulk -> BulkScreen(store, nav)
+                    is Route.Notes -> NotesScreen(store, nav)
                     is Route.Details -> DetailsScreen(store, nav, r.id)
                     is Route.Form -> FormScreen(store, nav, r.editId, r.date)
                     is Route.PayerSessions -> SessionsScreen(store, nav, r.payerId)

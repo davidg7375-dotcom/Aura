@@ -46,6 +46,15 @@ data class ManualDebt(
     val paidDate: LocalDate? = null
 )
 
+/** פתק חופשי. [updated] = זמן עדכון אחרון באלפיות שנייה. */
+data class Note(
+    val id: String,
+    val title: String,
+    val text: String,
+    val pinned: Boolean = false,
+    val updated: Long = 0L
+)
+
 enum class PayStatus { Paid, Due, Soon }
 
 /** כמות בפגישות כשבר מדויק (שקלים ÷ מחיר פגישה). */
@@ -172,6 +181,10 @@ object Ledger {
     fun markUnpaid(sessions: List<Session>, id: String): List<Session> =
         sessions.map { if (it.id == id) it.copy(paid = false, paidDate = null, paidById = null) else it }
 }
+
+/** מצמידים למעלה, ואז לפי עדכון אחרון. */
+fun sortedNotes(notes: List<Note>): List<Note> =
+    notes.sortedWith(compareByDescending<Note> { it.pinned }.thenByDescending { it.updated })
 
 /** יום חמישי הקרוב בשעה 11:00 (אם היום חמישי לפני 11:00 – היום). */
 fun nextThursdayAt11(now: LocalDateTime): LocalDateTime {

@@ -74,7 +74,8 @@ object Repo {
         val payers: List<Payer>,
         val sessions: List<Session>,
         val defaultPrice: Int,
-        val manualDebts: List<ManualDebt> = emptyList()
+        val manualDebts: List<ManualDebt> = emptyList(),
+        val notes: List<Note> = emptyList()
     )
 
     fun load(ctx: Context): Snapshot {
@@ -121,7 +122,12 @@ object Repo {
                     paidDate = if (!j.has("paidDate") || j.isNull("paidDate")) null else LocalDate.parse(j.getString("paidDate"))
                 )
             }
-            Snapshot(payers, sessions, o.optInt("defaultPrice", 450), manual)
+            val nj = o.optJSONArray("notes") ?: JSONArray()
+            val notes = (0 until nj.length()).map { i ->
+                val j = nj.getJSONObject(i)
+                Note(j.getString("id"), j.optString("title", ""), j.optString("text", ""), j.optBoolean("pinned", false), j.optLong("updated", 0L))
+            }
+            Snapshot(payers, sessions, o.optInt("defaultPrice", 450), manual, notes)
         } catch (e: Exception) {
             // קובץ פגום: שומרים עותק גיבוי ולא מוחקים אותו
             f.renameTo(File(ctx.filesDir, "$FILE.bak"))
@@ -159,7 +165,12 @@ object Repo {
                     .put("paidDate", x.paidDate?.toString() ?: JSONObject.NULL)
             )
         }
+        val nj = JSONArray()
+        s.notes.forEach { n ->
+            nj.put(JSONObject().put("id", n.id).put("title", n.title).put("text", n.text).put("pinned", n.pinned).put("updated", n.updated))
+        }
         val o = JSONObject()
+        o.put("notes", nj)
         o.put("manualDebts", md)
         o.put("defaultPrice", s.defaultPrice)
         o.put("payers", payers)
@@ -181,6 +192,9 @@ class AuraStore(private val app: Context) {
         private set
 
     var manualDebts by mutableStateOf(listOf<ManualDebt>())
+        private set
+
+    var notes by mutableStateOf(listOf<Note>())
         private set
 
     private val prefs = app.getSharedPreferences("aura_prefs", Context.MODE_PRIVATE)
@@ -216,13 +230,14 @@ class AuraStore(private val app: Context) {
     init {
         val s = Repo.load(app)
         manualDebts = s.manualDebts
+        notes = s.notes
         payers = s.payers
         sessions = s.sessions
         defaultPrice = s.defaultPrice
     }
 
     private fun persist() {
-        Repo.save(app, Repo.Snapshot(payers, sessions, defaultPrice, manualDebts))
+        Repo.save(app, Repo.Snapshot(payers, sessions, defaultPrice, manualDebts, notes))
     }
 
     fun payerName(id: String): String = payers.firstOrNull { it.id == id }?.name ?: "—"
@@ -314,6 +329,24 @@ class AuraStore(private val app: Context) {
     fun openTotal(): Int = Ledger.openTotal(sessions, manualDebts, LocalDateTime.now())
 
     fun sessionNumbers(): Map<String, Int> = Ledger.sessionNumbers(sessions)
+
+    // --- פתקים ---
+
+    fun saveNote(id: String?, title: String, text: String, pinned: Boolean) {
+        if (title.isBlank() && text.isBlank()) return
+        val now = System.currentTimeMillis()
+        notes = if (id != null && notes.any { it.id == id }) {
+            notes.map { if (it.id == id) it.copy(title = title.trim(), text = text.trim(), pinned = pinned, updated = now) else it }
+        } else {
+            notes + Note(UUID.randomUUID().toString(), title.trim(), text.trim(), pinned, now)
+        }
+        persist()
+    }
+
+    fun deleteNote(id: String) {
+        notes = notes.filter { it.id != id }
+        persist()
+    }
 
     // --- משלמים ---
 

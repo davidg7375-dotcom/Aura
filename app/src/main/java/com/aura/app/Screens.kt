@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.StickyNote2
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -77,6 +78,9 @@ fun HomeScreen(store: AuraStore, nav: Nav) {
         ) {
             AuraLogo(size = 34)
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = { nav.go(Route.Notes) }) {
+                Icon(Icons.Rounded.StickyNote2, "פתקים", tint = AuraColors.Ink)
+            }
             IconButton(onClick = { nav.go(Route.Settings) }) {
                 Icon(Icons.Rounded.Settings, "הגדרות", tint = AuraColors.Ink)
             }
@@ -305,8 +309,19 @@ fun SessionsScreen(store: AuraStore, nav: Nav, fixedPayerId: String? = null) {
                     )
                 }
             }
-            items(list, key = { it.id }) { s ->
-                SessionCard(s, store, { nav.go(Route.Details(s.id)) })
+            list.groupBy { java.time.YearMonth.from(it.date) }.forEach { (ym, group) ->
+                item(key = "month-$ym") {
+                    Text(
+                        fmtMonthYear(ym),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AuraColors.GreenDark,
+                        modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp)
+                    )
+                }
+                items(group, key = { it.id }) { s ->
+                    SessionCard(s, store, { nav.go(Route.Details(s.id)) })
+                }
             }
         }
     }
